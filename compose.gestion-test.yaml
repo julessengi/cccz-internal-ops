@@ -1,0 +1,29 @@
+services:
+  web:
+    image: ccczoo-web:dev
+    build: !reset null
+    environment:
+      APP_URL: http://127.0.0.1:8081
+      DB_NAME: cczoo_gestion_test
+    ports: !override
+      - "127.0.0.1:8081:80"
+    volumes: !override
+      - ./images:/var/www/html/images:ro
+      - ./logos:/var/www/html/logos:ro
+      - ./Gestion_Interne-CZoo:/var/www/html/Gestion_Interne-CZoo:ro
+      - ./db.php:/var/www/html/db.php:ro
+      - ./scripts/create-director.php:/var/www/html/scripts/create-director.php:ro
+
+  db:
+    environment:
+      MYSQL_DATABASE: cczoo_gestion_test
+    volumes:
+      - ./migrations/0001_internal_schema.sql:/docker-entrypoint-initdb.d/10-internal-schema.sql:ro
+      - ./migrations/0002_content_media_events.sql:/docker-entrypoint-initdb.d/20-content-events.sql:ro
+      - ./migrations/0003_seed_roles_permissions.sql:/docker-entrypoint-initdb.d/30-role-permissions.sql:ro
+      - ./migrations/0004_newsletter_subscribers.sql:/docker-entrypoint-initdb.d/40-newsletter.sql:ro
+      - ./migrations/0005_internal_portal_baseline.sql:/docker-entrypoint-initdb.d/50-portal-baseline.sql:ro
+
+  mailpit:
+    ports: !override
+      - "127.0.0.1:8026:8025"

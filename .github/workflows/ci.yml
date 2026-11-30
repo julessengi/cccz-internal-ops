@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: PHP lint and Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Lint PHP files
+        run: |
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            php:8.4-cli \
+            sh -c 'find . -type f -name "*.php" -not -path "./.git/*" -print0 | xargs -0 -r -n1 php -l'
+
+      - name: Build Docker image
+        run: docker build --tag ccczoo-web:ci .
+
+      - name: Smoke-test the image
+        run: |
+          set -eu
+          docker run --detach --rm --name ccczoo-ci -p 127.0.0.1:8080:80 ccczoo-web:ci
+          trap 'docker rm --force ccczoo-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/ --output /dev/null; then
+              echo "HTTP smoke test passed"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ccczoo-ci
+          exit 1
